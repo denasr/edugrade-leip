@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { calificarExamen, type TipoPregunta } from "@/lib/calificar-examen";
 import { finalizarIntentosVencidos } from "@/lib/intentos-examen";
 import FormularioRespuestasAbiertas from "./formulario-respuestas-abiertas";
+import ListaEntregasFiltrable from "../lista-entregas-filtrable";
 
 type ActividadConCurso = {
   id: string;
@@ -147,9 +148,13 @@ export default async function RespuestasAbiertas({
         {tarjetas.length === 0 ? (
           <p className="text-sm text-ink/70">Todavía nadie ha presentado.</p>
         ) : (
-          <ul className="flex flex-col gap-4">
-            {tarjetas.map(({ entrega, nombre, pendiente, resultado, preguntas: detalle }) => (
-              <li key={entrega.id} className="card p-4">
+          <ListaEntregasFiltrable
+            className="mt-4 flex flex-col gap-4"
+            entregas={tarjetas.map(({ entrega, nombre, pendiente, resultado, preguntas: detalle }) => ({
+              id: entrega.id,
+              estado: pendiente ? "pendiente" : "calificada",
+              contenido: (
+              <>
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <p className="font-medium text-ink">{nombre}</p>
@@ -181,9 +186,10 @@ export default async function RespuestasAbiertas({
                   comentarioActual={entrega.evaluaciones?.comentarios ?? null}
                   calificada={!pendiente}
                 />
-              </li>
-            ))}
-          </ul>
+              </>
+              ),
+            }))}
+          />
         )}
       </section>
     </main>

@@ -12,6 +12,7 @@ import FormularioActividad from "../formulario-actividad";
 import FormularioCrearExamen from "../formulario-crear-examen";
 import TarjetaTarea from "../tarjeta-tarea";
 import TarjetaExamen from "../tarjeta-examen";
+import ListaActividadesFiltrable from "../lista-actividades-filtrable";
 
 export default async function TareasCurso({
   params,
@@ -241,42 +242,50 @@ export default async function TareasCurso({
               Todavía no has creado ninguna tarea.
             </p>
           ) : (
-            <ul className="mt-4 flex flex-col gap-3">
-              {actividades.map((actividad) =>
-                idsCuestionarios.has(actividad.id) ? (
-                  <TarjetaExamen
-                    key={actividad.id}
-                    examen={actividad}
-                    cursoId={curso.id}
-                    tipo="TAREA"
-                    stats={
-                      statsPorCuestionario.get(actividad.id) ?? {
-                        presentados: 0,
-                        sumaCalif: 0,
-                        conCalif: 0,
-                      }
-                    }
-                    preguntas={preguntasPorActividad.get(actividad.id) ?? []}
-                    otrosCursos={otrosCursos ?? []}
-                    faltantes={faltantesDe(actividad.id)}
-                  />
-                ) : (
-                  <TarjetaTarea
-                    key={actividad.id}
-                    actividad={actividad}
-                    cursoId={curso.id}
-                    conteo={
-                      conteosPorActividad.get(actividad.id) ?? {
-                        total: 0,
-                        pendientes: 0,
-                      }
-                    }
-                    otrosCursos={otrosCursos ?? []}
-                    faltantes={faltantesDe(actividad.id)}
-                  />
-                )
-              )}
-            </ul>
+            <ListaActividadesFiltrable
+              sustantivo="tareas"
+              actividades={actividades.map((actividad) => {
+                const esCuestionario = idsCuestionarios.has(actividad.id);
+                const stats = statsPorCuestionario.get(actividad.id) ?? {
+                  presentados: 0,
+                  sumaCalif: 0,
+                  conCalif: 0,
+                };
+                const conteo = conteosPorActividad.get(actividad.id) ?? {
+                  total: 0,
+                  pendientes: 0,
+                };
+                return {
+                  id: actividad.id,
+                  // Mismos números que la tarjeta y que el globito de la
+                  // pestaña (pendientesTareas, arriba).
+                  conPendientes: esCuestionario
+                    ? stats.presentados - stats.conCalif > 0
+                    : conteo.pendientes > 0,
+                  tarjeta: esCuestionario ? (
+                    <TarjetaExamen
+                      key={actividad.id}
+                      examen={actividad}
+                      cursoId={curso.id}
+                      tipo="TAREA"
+                      stats={stats}
+                      preguntas={preguntasPorActividad.get(actividad.id) ?? []}
+                      otrosCursos={otrosCursos ?? []}
+                      faltantes={faltantesDe(actividad.id)}
+                    />
+                  ) : (
+                    <TarjetaTarea
+                      key={actividad.id}
+                      actividad={actividad}
+                      cursoId={curso.id}
+                      conteo={conteo}
+                      otrosCursos={otrosCursos ?? []}
+                      faltantes={faltantesDe(actividad.id)}
+                    />
+                  ),
+                };
+              })}
+            />
           )}
         </section>
       </div>

@@ -9,6 +9,7 @@ import EncabezadoCurso from "../encabezado-curso";
 import FranjaPestanas from "../franja-pestanas";
 import FormularioCrearExamen from "../formulario-crear-examen";
 import TarjetaExamen from "../tarjeta-examen";
+import ListaActividadesFiltrable from "../lista-actividades-filtrable";
 
 export default async function ExamenesCurso({
   params,
@@ -171,24 +172,33 @@ export default async function ExamenesCurso({
               Todavía no has creado ningún examen.
             </p>
           ) : (
-            <ul className="mt-4 flex flex-col gap-3">
-              {examenes.map((examen) => (
-                <TarjetaExamen
-                  key={examen.id}
-                  examen={examen}
-                  cursoId={curso.id}
-                  stats={
-                    statsPorExamen.get(examen.id) ?? {
-                      presentados: 0,
-                      sumaCalif: 0,
-                      conCalif: 0,
-                    }
-                  }
-                  preguntas={preguntasPorExamen.get(examen.id) ?? []}
-                  otrosCursos={otrosCursos ?? []}
-                />
-              ))}
-            </ul>
+            <ListaActividadesFiltrable
+              sustantivo="exámenes"
+              actividades={examenes.map((examen) => {
+                const stats = statsPorExamen.get(examen.id) ?? {
+                  presentados: 0,
+                  sumaCalif: 0,
+                  conCalif: 0,
+                };
+                return {
+                  id: examen.id,
+                  // Presentados sin calificación: lo mismo que la tarjeta
+                  // muestra como "n pendientes" junto a "Calificar
+                  // respuestas escritas".
+                  conPendientes: stats.presentados - stats.conCalif > 0,
+                  tarjeta: (
+                    <TarjetaExamen
+                      key={examen.id}
+                      examen={examen}
+                      cursoId={curso.id}
+                      stats={stats}
+                      preguntas={preguntasPorExamen.get(examen.id) ?? []}
+                      otrosCursos={otrosCursos ?? []}
+                    />
+                  ),
+                };
+              })}
+            />
           )}
         </section>
       </div>

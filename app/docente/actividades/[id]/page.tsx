@@ -5,6 +5,9 @@ import { IconoArchivo } from "@/lib/icono-archivo";
 import { estadoActividad } from "@/lib/actividades";
 import FormularioCalificacion from "./formulario-calificacion";
 import BotonEliminarEntrega from "./boton-eliminar-entrega";
+import ListaEntregasFiltrable, {
+  type EstadoEntregaFiltro,
+} from "./lista-entregas-filtrable";
 
 // select("cursos(...)") desde actividades es una relación many-to-one (FK en
 // actividades), así que Postgrest devuelve un objeto; el tipado por defecto
@@ -62,13 +65,14 @@ export default async function DetalleActividadDocente({
     estado: string;
     created_at: string;
     archivos_entrega: { nombre_archivo: string; storage_path: string }[];
+    respuestas_examen: { count: number }[];
     evaluaciones: { calificacion_final: number; comentarios: string | null } | null;
   };
 
   const { data: entregas } = (await supabase
     .from("entregas")
     .select(
-      "id, estudiante_id, comentario_estudiante, estado, created_at, archivos_entrega(nombre_archivo, storage_path), evaluaciones(calificacion_final, comentarios)"
+      "id, estudiante_id, comentario_estudiante, estado, created_at, archivos_entrega(nombre_archivo, storage_path), respuestas_examen(count), evaluaciones(calificacion_final, comentarios)"
     )
     .eq("actividad_id", id)
     .order("created_at", { ascending: true })) as {
@@ -76,6 +80,16 @@ export default async function DetalleActividadDocente({
   };
 
   const actividadAbierta = estadoActividad(actividad) === "ABIERTA";
+
+  // Para el filtro Pendientes / Calificadas / Todas. "incompleta": tarea a
+  // medias (sin archivos, sin respuestas de cuestionario y sin calificación),
+  // mismo criterio que el modo revisión de abajo — no hay nada que calificar.
+  const estadoParaFiltro = (e: EntregaConDetalle): EstadoEntregaFiltro =>
+    e.evaluaciones !== null
+      ? "calificada"
+      : e.archivos_entrega.length > 0 || (e.respuestas_examen[0]?.count ?? 0) > 0
+        ? "pendiente"
+        : "incompleta";
 
   // Modo revisión: arranca en la primera entrega sin calificar (con
   // archivos — una a medias no tiene nada que revisar), o en la primera si
@@ -158,26 +172,26 @@ export default async function DetalleActividadDocente({
             Todavía no hay entregas para esta tarea.
           </p>
         ) : (
-          <ul className="mt-4 flex flex-col gap-3">
-            {entregasConEnlace.map((entrega) => {
+          <ListaEntregasFiltrable
+            entregas={entregasConEnlace.map((entrega) => {
               const evaluacion = entrega.evaluaciones;
-              return (
-                <li key={entrega.id} className="card p-4">
+              const estadoFiltro = estadoParaFiltro(entrega);
+              return {
+                id: entrega.id,
+                estado: estadoFiltro,
+                contenido: (
+                <>
                   <div className="flex items-start justify-between gap-2">
                     <p className="font-medium text-ink">
                       {entrega.nombreEstudiante}
                     </p>
-                    <span
-                      className={
-                        entrega.estado === "CALIFICADO"
-                          ? "badge-calificado"
-                          : "badge-pendiente"
-                      }
-                    >
-                      {entrega.estado === "CALIFICADO"
-                        ? "Calificado"
-                        : "Pendiente"}
-                    </span>
+                    {estadoFiltro === "calificada" ? (
+                      <span className="badge-calificado">Calificado</span>
+                    ) : estadoFiltro === "pendiente" ? (
+                      <span className="badge-pendiente">Pendiente</span>
+                    ) : (
+                      <span className="badge-cerrada">Sin archivos</span>
+                    )}
                   </div>
 
                   <p className="mt-1 text-xs text-ink/70">
@@ -230,10 +244,11 @@ export default async function DetalleActividadDocente({
                     calificada={evaluacion !== null}
                     actividadAbierta={actividadAbierta}
                   />
-                </li>
-              );
+                </>
+                ),
+              };
             })}
-          </ul>
+          />
         )}
       </section>
     </main>

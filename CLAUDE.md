@@ -537,6 +537,19 @@ en el navegador). Al construir la versión real, estas son las diferencias delib
   corre `finalizarIntentosVencidos`). Quien se inscribió después del cierre sigue
   contando como faltante (el libro también dice "Sin entregar"), pero se marca "Se
   inscribió tras el cierre".
+- **Filtro de entregas calificadas / pendientes.** (4-dic-2026) Solo vista, sin tocar
+  datos. En `/docente/actividades/[id]` (tareas) y en `/docente/actividades/[id]/respuestas`
+  (exámenes y cuestionarios: ahí es donde el docente califica sus entregas; las tarjetas de
+  examen no enlazan a la primera ruta) hay un selector "Pendientes (n) / Calificadas (n) /
+  Todas (n)", por default Pendientes (`ListaEntregasFiltrable`). Calificada = tiene fila en
+  `evaluaciones`. Una tarea a medias (sin archivos, sin respuestas y sin calificación) no
+  es pendiente ni calificada: solo sale en Todas, con la etiqueta "Sin archivos", mismo
+  criterio que el modo revisión. Las tarjetas ocultas siguen montadas (`hidden`) para no
+  perder lo escrito; al guardar, el `revalidatePath` de la acción la pasa sola a
+  Calificadas. En las pestañas Tareas y Exámenes, "Con pendientes / Todas"
+  (`ListaActividadesFiltrable`, default Todas) usa los mismos números que la tarjeta y el
+  globito de la pestaña. Selector compartido: `app/docente/selector-filtro.tsx`. El filtro
+  vive en estado del cliente: al recargar vuelve al default.
 - **Inicio del docente con tarjetas por curso.** `/docente` (22-nov-2026, a partir de una
   maqueta aprobada por el docente): título "Tus cursos" con una línea de resumen ("Tienes n
   entregas por calificar en m cursos") y el botón "+ Nuevo curso". Una tarjeta por curso
